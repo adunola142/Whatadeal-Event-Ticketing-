@@ -50,12 +50,16 @@ export class POSController {
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'dateFrom', required: false, type: String })
+  @ApiQuery({ name: 'dateTo', required: false, type: String })
   listOperators(
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('search') search?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
   ) {
-    return this.posService.listOperators({ page, limit, search });
+    return this.posService.listOperators({ page, limit, search, dateFrom, dateTo });
   }
 
   // ---- Device Management ----
@@ -70,8 +74,19 @@ export class POSController {
   @Get('devices')
   @Roles(UserRole.SUPER_ADMIN)
   @ApiOperation({ summary: 'List all POS devices' })
-  listDevices() {
-    return this.posService.listDevices();
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'dateFrom', required: false, type: String })
+  @ApiQuery({ name: 'dateTo', required: false, type: String })
+  listDevices(
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('search') search?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
+  ) {
+    return this.posService.listDevices({ page, limit, search, dateFrom, dateTo });
   }
 
   // ---- Event Assignments ----
@@ -151,16 +166,20 @@ export class POSController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'status', required: false, type: String })
   @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'dateFrom', required: false, type: String })
+  @ApiQuery({ name: 'dateTo', required: false, type: String })
   listTransactions(
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('status') status?: TransactionStatus,
     @Query('search') search?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
     @CurrentUser('id') userId?: string,
     @CurrentUser('role') userRole?: UserRole,
   ) {
     return this.posService.listTransactions(
-      { page, limit, status, search },
+      { page, limit, status, search, dateFrom, dateTo },
       userId && userRole ? { userId, role: userRole } : undefined,
     );
   }
@@ -223,15 +242,21 @@ export class POSController {
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'status', required: false, type: String })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'dateFrom', required: false, type: String })
+  @ApiQuery({ name: 'dateTo', required: false, type: String })
   listRefunds(
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('status') status?: string,
+    @Query('search') search?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
     @CurrentUser('id') userId?: string,
     @CurrentUser('role') userRole?: UserRole,
   ) {
     return this.posService.listRefunds(
-      { page, limit, status },
+      { page, limit, status, search, dateFrom, dateTo },
       userId && userRole ? { userId, role: userRole } : undefined,
     );
   }

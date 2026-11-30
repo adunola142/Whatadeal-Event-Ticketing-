@@ -47,11 +47,14 @@ export class SettlementsController {
     @Query('limit') limit?: number,
     @Query('organizationId') organizationId?: string,
     @Query('status') status?: SettlementStatus,
+    @Query('search') search?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
     @CurrentUser('id') actorId?: string,
     @CurrentUser('role') actorRole?: UserRole,
   ) {
     return this.service.findAll(
-      { page, limit, organizationId, status },
+      { page, limit, organizationId, status, search, dateFrom, dateTo },
       actorId && actorRole ? scopeOf(actorId, actorRole) : undefined,
     );
   }

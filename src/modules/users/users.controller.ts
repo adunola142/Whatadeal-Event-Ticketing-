@@ -31,13 +31,17 @@ export class UsersController {
   @ApiQuery({ name: 'limit', required: false })
   @ApiQuery({ name: 'role', required: false, enum: UserRole })
   @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'dateFrom', required: false })
+  @ApiQuery({ name: 'dateTo', required: false })
   findAll(
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('role') role?: UserRole,
     @Query('search') search?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
   ) {
-    return this.usersService.findAll({ page, limit, role, search });
+    return this.usersService.findAll({ page, limit, role, search, dateFrom, dateTo });
   }
 
   @Post()

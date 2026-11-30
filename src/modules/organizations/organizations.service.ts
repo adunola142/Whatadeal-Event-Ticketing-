@@ -101,7 +101,13 @@ export class OrganizationsService {
     });
   }
 
-  async findAll(query: { page?: number; limit?: number; search?: string }) {
+  async findAll(query: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }) {
     const page = query.page || 1;
     const limit = query.limit || 20;
     const skip = (page - 1) * limit;
@@ -112,6 +118,13 @@ export class OrganizationsService {
         { name: { contains: query.search, mode: 'insensitive' } },
         { email: { contains: query.search, mode: 'insensitive' } },
       ];
+    }
+    if (query.dateFrom || query.dateTo) {
+      where.createdAt = {};
+      if (query.dateFrom) where.createdAt.gte = new Date(query.dateFrom);
+      // A bare YYYY-MM-DD "to" date should include that whole day, not just
+      // its first instant, so push it to the end of the day before filtering.
+      if (query.dateTo) where.createdAt.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
     }
 
     const [organizations, total] = await Promise.all([

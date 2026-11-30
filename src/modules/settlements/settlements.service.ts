@@ -72,6 +72,9 @@ export class SettlementsService {
       limit?: number;
       organizationId?: string;
       status?: SettlementStatus;
+      search?: string;
+      dateFrom?: string;
+      dateTo?: string;
     },
     scope?: AccessScope,
   ) {
@@ -90,6 +93,14 @@ export class SettlementsService {
       where.organizationId = query.organizationId;
     }
     if (query.status) where.status = query.status;
+    if (query.search) {
+      where.settlementRef = { contains: query.search, mode: 'insensitive' };
+    }
+    if (query.dateFrom || query.dateTo) {
+      where.createdAt = {};
+      if (query.dateFrom) where.createdAt.gte = new Date(query.dateFrom);
+      if (query.dateTo) where.createdAt.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
+    }
 
     const [settlements, total] = await Promise.all([
       this.prisma.settlement.findMany({

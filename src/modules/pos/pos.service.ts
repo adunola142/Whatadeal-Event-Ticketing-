@@ -74,6 +74,8 @@ export class POSService {
     page?: number;
     limit?: number;
     search?: string;
+    dateFrom?: string;
+    dateTo?: string;
   }) {
     const page = query.page || 1;
     const limit = query.limit || 20;
@@ -88,6 +90,11 @@ export class POSService {
           { email: { contains: query.search, mode: 'insensitive' } },
         ],
       };
+    }
+    if (query.dateFrom || query.dateTo) {
+      where.createdAt = {};
+      if (query.dateFrom) where.createdAt.gte = new Date(query.dateFrom);
+      if (query.dateTo) where.createdAt.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
     }
 
     const [operators, total] = await Promise.all([
@@ -136,23 +143,58 @@ export class POSService {
     return this.prisma.pOSDevice.create({ data });
   }
 
-  async listDevices() {
-    return this.prisma.pOSDevice.findMany({
-      include: {
-        deviceAssignments: {
-          where: { isActive: true },
-          include: {
-            operator: {
-              include: {
-                user: {
-                  select: { firstName: true, lastName: true },
+  async listDevices(query?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }) {
+    const page = query?.page || 1;
+    const limit = Math.min(query?.limit || 100, 1000);
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+    if (query?.search) {
+      where.OR = [
+        { serialNumber: { contains: query.search, mode: 'insensitive' } },
+        { model: { contains: query.search, mode: 'insensitive' } },
+      ];
+    }
+    if (query?.dateFrom || query?.dateTo) {
+      where.createdAt = {};
+      if (query.dateFrom) where.createdAt.gte = new Date(query.dateFrom);
+      if (query.dateTo) where.createdAt.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
+    }
+
+    const [devices, total] = await Promise.all([
+      this.prisma.pOSDevice.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          deviceAssignments: {
+            where: { isActive: true },
+            include: {
+              operator: {
+                include: {
+                  user: {
+                    select: { firstName: true, lastName: true },
+                  },
                 },
               },
             },
           },
         },
-      },
-    });
+      }),
+      this.prisma.pOSDevice.count({ where }),
+    ]);
+
+    return {
+      data: devices,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   // ============================================
@@ -669,14 +711,21 @@ export class POSService {
       limit?: number;
       status?: TransactionStatus;
       search?: string;
+      dateFrom?: string;
+      dateTo?: string;
     },
     scope?: { userId: string; role: UserRole },
   ) {
     const page = Number(query.page) || 1;
-    const limit = Math.min(Number(query.limit) || 50, 200);
+    const limit = Math.min(Number(query.limit) || 50, 1000);
     const skip = (page - 1) * limit;
     const where: any = {};
     if (query.status) where.status = query.status;
+    if (query.dateFrom || query.dateTo) {
+      where.createdAt = {};
+      if (query.dateFrom) where.createdAt.gte = new Date(query.dateFrom);
+      if (query.dateTo) where.createdAt.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
+    }
     if (scope && scope.role === UserRole.POS_OPERATOR) {
       // Operators only ever see their own sales, never their whole org's.
       const operator = await this.prisma.pOSOperator.findUnique({
@@ -754,17 +803,38 @@ export class POSService {
    * List all refunds (admin).
    */
   async listRefunds(
-    query: { page?: number; limit?: number; status?: string },
+    query: {
+      page?: number;
+      limit?: number;
+      status?: string;
+      search?: string;
+      dateFrom?: string;
+      dateTo?: string;
+    },
     scope?: { userId: string; role: UserRole },
   ) {
     const page = Number(query.page) || 1;
-    const limit = Math.min(Number(query.limit) || 50, 200);
+    const limit = Math.min(Number(query.limit) || 50, 1000);
     const skip = (page - 1) * limit;
     const where: any = {};
     if (query.status) where.status = query.status;
+    if (query.dateFrom || query.dateTo) {
+      where.createdAt = {};
+      if (query.dateFrom) where.createdAt.gte = new Date(query.dateFrom);
+      if (query.dateTo) where.createdAt.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
+    }
+    if (query.search) {
+      where.OR = [
+        { reason: { contains: query.search, mode: 'insensitive' } },
+        { transaction: { transactionRef: { contains: query.search, mode: 'insensitive' } } },
+      ];
+    }
     if (scope && !isPlatformAdmin(scope.role)) {
       const ids = await userOrganizationIds(this.prisma, scope.userId);
-      where.transaction = { event: { organizationId: { in: ids } } };
+      where.transaction = {
+        ...(where.transaction ?? {}),
+        event: { organizationId: { in: ids } },
+      };
     }
     const [refunds, total] = await Promise.all([
       this.prisma.refund.findMany({

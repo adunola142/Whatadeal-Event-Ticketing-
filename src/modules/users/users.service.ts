@@ -16,9 +16,11 @@ export class UsersService {
     limit?: number;
     role?: UserRole;
     search?: string;
+    dateFrom?: string;
+    dateTo?: string;
   }) {
     const page = query.page || 1;
-    const limit = query.limit || 20;
+    const limit = Math.min(Number(query.limit) || 20, 1000);
     const skip = (page - 1) * limit;
 
     const where: any = {};
@@ -29,6 +31,11 @@ export class UsersService {
         { lastName: { contains: query.search, mode: 'insensitive' } },
         { email: { contains: query.search, mode: 'insensitive' } },
       ];
+    }
+    if (query.dateFrom || query.dateTo) {
+      where.createdAt = {};
+      if (query.dateFrom) where.createdAt.gte = new Date(query.dateFrom);
+      if (query.dateTo) where.createdAt.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
     }
 
     const [users, total] = await Promise.all([

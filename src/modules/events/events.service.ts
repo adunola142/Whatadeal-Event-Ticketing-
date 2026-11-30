@@ -126,6 +126,8 @@ export class EventsService implements OnApplicationBootstrap, OnModuleDestroy {
       status?: EventStatus;
       organizationId?: string;
       search?: string;
+      dateFrom?: string;
+      dateTo?: string;
     },
     scope?: { userId: string; role: UserRole },
   ) {
@@ -135,6 +137,14 @@ export class EventsService implements OnApplicationBootstrap, OnModuleDestroy {
 
     const where: any = {};
     if (query.status) where.status = query.status;
+    if (query.dateFrom || query.dateTo) {
+      // Filters on the event's own date (startDate), not when the record
+      // was created -- "events happening in this range" is what a date
+      // filter on this screen means.
+      where.startDate = {};
+      if (query.dateFrom) where.startDate.gte = new Date(query.dateFrom);
+      if (query.dateTo) where.startDate.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
+    }
     if (scope && !isPlatformAdmin(scope.role)) {
       const ids = await userOrganizationIds(this.prisma, scope.userId);
       where.organizationId =
@@ -184,6 +194,19 @@ export class EventsService implements OnApplicationBootstrap, OnModuleDestroy {
         organization: { select: { id: true, name: true } },
         ticketCategories: { orderBy: { sortOrder: 'asc' } },
         _count: { select: { transactions: true, eventAssignments: true } },
+        // Only the currently-assigned operators -- an unassigned one
+        // (isActive: false) shouldn't show up as working this event.
+        eventAssignments: {
+          where: { isActive: true },
+          orderBy: { assignedAt: 'asc' },
+          include: {
+            operator: {
+              include: {
+                user: { select: { firstName: true, lastName: true, email: true, phone: true } },
+              },
+            },
+          },
+        },
       },
     });
     if (!event) throw new NotFoundException('Event not found');
@@ -191,6 +214,15 @@ export class EventsService implements OnApplicationBootstrap, OnModuleDestroy {
     return {
       ...event,
       ticketCategories: event.ticketCategories.map(withCapacityAlias),
+      assignedOperators: event.eventAssignments.map((a) => ({
+        id: a.operator.id,
+        firstName: a.operator.user.firstName,
+        lastName: a.operator.user.lastName,
+        email: a.operator.user.email,
+        phone: a.operator.user.phone,
+        employeeId: a.operator.employeeId,
+        assignedAt: a.assignedAt,
+      })),
     };
   }
 

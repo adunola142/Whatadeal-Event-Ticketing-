@@ -29,6 +29,9 @@ export class AuditLogsController {
     @Query('entityId') entityId?: string,
     @Query('userId') userId?: string,
     @Query('action') action?: string,
+    @Query('search') search?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
   ) {
     return this.service.findAll({
       page,
@@ -37,6 +40,9 @@ export class AuditLogsController {
       entityId,
       userId,
       action,
+      search,
+      dateFrom,
+      dateTo,
     });
   }
 

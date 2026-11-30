@@ -40,9 +40,12 @@ export class AuditLogsService {
     entityId?: string;
     userId?: string;
     action?: string;
+    search?: string;
+    dateFrom?: string;
+    dateTo?: string;
   }) {
     const page = Number(query.page) || 1;
-    const limit = Number(query.limit) || 20;
+    const limit = Math.min(Number(query.limit) || 20, 1000);
     const skip = (page - 1) * limit;
 
     const where: any = {};
@@ -50,6 +53,21 @@ export class AuditLogsService {
     if (query.entityId) where.entityId = query.entityId;
     if (query.userId) where.userId = query.userId;
     if (query.action) where.action = query.action;
+    if (query.search) {
+      where.OR = [
+        { action: { contains: query.search, mode: 'insensitive' } },
+        { entity: { contains: query.search, mode: 'insensitive' } },
+        { entityId: { contains: query.search, mode: 'insensitive' } },
+        { user: { is: { email: { contains: query.search, mode: 'insensitive' } } } },
+        { user: { is: { firstName: { contains: query.search, mode: 'insensitive' } } } },
+        { user: { is: { lastName: { contains: query.search, mode: 'insensitive' } } } },
+      ];
+    }
+    if (query.dateFrom || query.dateTo) {
+      where.createdAt = {};
+      if (query.dateFrom) where.createdAt.gte = new Date(query.dateFrom);
+      if (query.dateTo) where.createdAt.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
+    }
 
     const [data, total] = await Promise.all([
       this.prisma.auditLog.findMany({

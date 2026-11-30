@@ -45,17 +45,21 @@ export class EventsController {
   @ApiQuery({ name: 'status', required: false, enum: EventStatus })
   @ApiQuery({ name: 'organizationId', required: false, type: String })
   @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'dateFrom', required: false, type: String })
+  @ApiQuery({ name: 'dateTo', required: false, type: String })
   findAll(
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('status') status?: EventStatus,
     @Query('organizationId') organizationId?: string,
     @Query('search') search?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
     @CurrentUser('id') userId?: string,
     @CurrentUser('role') userRole?: UserRole,
   ) {
     return this.eventsService.findAll(
-      { page, limit, status, organizationId, search },
+      { page, limit, status, organizationId, search, dateFrom, dateTo },
       userId && userRole ? { userId, role: userRole } : undefined,
     );
   }
