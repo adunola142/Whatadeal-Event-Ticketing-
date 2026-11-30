@@ -349,6 +349,7 @@ export class POSService {
     customerPhone?: string;
     deviceId: string;
     paymentReference?: string;
+    remita?: Record<string, any>;
   }) {
     // Idempotency: check if transaction ref already exists
     const existing = await this.prisma.transaction.findUnique({
@@ -490,6 +491,10 @@ export class POSService {
           customerPhone: data.customerPhone,
           deviceId: data.deviceId,
           paymentReference: data.paymentReference,
+          // Full raw SDK response (card data, RRN, STAN, auth code, etc.),
+          // kept alongside the single collapsed paymentReference above so
+          // support/admin can see exactly what the terminal received.
+          metadata: data.remita ? { remita: data.remita } : undefined,
           completedAt: new Date(),
           items: {
             create: transactionItems,
@@ -567,6 +572,7 @@ export class POSService {
     paymentMethod: 'CARD' | 'CASH' | 'TRANSFER';
     deviceId: string;
     failureReason?: string;
+    remita?: Record<string, any>;
   }) {
     const existing = await this.prisma.transaction.findUnique({
       where: { transactionRef: data.transactionRef },
@@ -621,7 +627,13 @@ export class POSService {
         paymentMethod: data.paymentMethod,
         status: TransactionStatus.FAILED,
         deviceId: data.deviceId,
-        metadata: data.failureReason ? { failureReason: data.failureReason } : undefined,
+        metadata:
+          data.failureReason || data.remita
+            ? {
+                ...(data.failureReason ? { failureReason: data.failureReason } : {}),
+                ...(data.remita ? { remita: data.remita } : {}),
+              }
+            : undefined,
       },
     });
 
@@ -706,6 +718,19 @@ export class POSService {
       }),
       this.prisma.transaction.count({ where }),
     ]);
+
+    // Transaction.deviceId has no Prisma relation to POSDevice (it's a
+    // plain string column), so the terminal's serial has to be joined by
+    // hand rather than via Prisma `include` -- one extra lookup for the
+    // whole page rather than per-row.
+    const deviceIds = [...new Set(transactions.map((t) => t.deviceId).filter((id): id is string => !!id))];
+    const devices = deviceIds.length
+      ? await this.prisma.pOSDevice.findMany({
+          where: { id: { in: deviceIds } },
+          select: { id: true, serialNumber: true, model: true },
+        })
+      : [];
+    const deviceById = new Map(devices.map((d) => [d.id, d]));
     return {
       data: transactions.map((t) => ({
         ...t,
@@ -719,6 +744,7 @@ export class POSService {
           unitPrice: Number(i.unitPrice),
           subtotal: Number(i.subtotal),
         })),
+        device: t.deviceId ? (deviceById.get(t.deviceId) ?? null) : null,
       })),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };

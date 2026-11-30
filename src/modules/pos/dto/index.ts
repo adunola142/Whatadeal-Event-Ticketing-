@@ -54,6 +54,92 @@ class TransactionItemDto {
   quantity: number;
 }
 
+/// Raw card/response data captured from the Remita K11 SDK alongside a
+/// transaction, for support and reconciliation. cardNumber arrives
+/// pre-masked by the SDK itself (e.g. "540***********1234") — this is
+/// never the full PAN.
+class RemitaDataDto {
+  @ApiPropertyOptional({ example: '540***********1234' })
+  @IsOptional()
+  @IsString()
+  cardNumber?: string;
+
+  @ApiPropertyOptional({ example: 'JOHN DOE' })
+  @IsOptional()
+  @IsString()
+  cardHolderName?: string;
+
+  @ApiPropertyOptional({ example: '12/27' })
+  @IsOptional()
+  @IsString()
+  cardExpireDate?: string;
+
+  @ApiPropertyOptional({ example: '123456789012', description: 'Retrieval reference number' })
+  @IsOptional()
+  @IsString()
+  rrn?: string;
+
+  @ApiPropertyOptional({ example: '000123', description: 'System trace audit number' })
+  @IsOptional()
+  @IsString()
+  stan?: string;
+
+  @ApiPropertyOptional({ example: 'A1B2C3' })
+  @IsOptional()
+  @IsString()
+  authCode?: string;
+
+  @ApiPropertyOptional({ example: '00' })
+  @IsOptional()
+  @IsString()
+  processCode?: string;
+
+  @ApiPropertyOptional({ example: 'RMT-REF-123456', description: "Remita's own transaction reference" })
+  @IsOptional()
+  @IsString()
+  transactionReference?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  externalTransRef?: string;
+
+  @ApiPropertyOptional({ example: 50 })
+  @IsOptional()
+  @IsNumber()
+  feeAmount?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  terminalId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  merchantId?: string;
+
+  @ApiPropertyOptional({ description: "The SDK's own process/result message, verbatim" })
+  @IsOptional()
+  @IsString()
+  processMessage?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  amount?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  transactionType?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  dateTime?: string;
+}
+
 export class ProcessTransactionDto {
   @ApiProperty({ example: 'TXN-20261120-ABC123' })
   @IsNotEmpty()
@@ -100,6 +186,12 @@ export class ProcessTransactionDto {
   @IsOptional()
   @IsString()
   paymentReference?: string;
+
+  @ApiPropertyOptional({ type: RemitaDataDto, description: 'Full raw card/response data from the Remita SDK' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RemitaDataDto)
+  remita?: RemitaDataDto;
 }
 
 /// A card/cash/transfer attempt that never completed (declined, timed out,
@@ -137,6 +229,12 @@ export class RecordFailedTransactionDto {
   @IsOptional()
   @IsString()
   failureReason?: string;
+
+  @ApiPropertyOptional({ type: RemitaDataDto, description: 'Full raw card/response data from the Remita SDK, if any was received before the failure' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RemitaDataDto)
+  remita?: RemitaDataDto;
 }
 
 export class ProcessRefundDto {
